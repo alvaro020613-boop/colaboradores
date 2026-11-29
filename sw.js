@@ -1,7 +1,7 @@
 // Guarda la app en el teléfono para que abra SIN internet.
 // La página se pide primero a internet (si hay) para tener siempre la última versión;
 // si no hay internet, se usa la copia guardada.
-const C = 'colaboradores-v7';
+const C = 'colaboradores-v8';
 const FILES = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))));

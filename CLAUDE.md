@@ -10,7 +10,7 @@ App web instalable (PWA) para consultar un listado de personas importado desde E
 Publicación: GitHub Pages, rama `main`, carpeta raíz. No hay paso de compilación.
 
 ## Al publicar cambios
-Subir siempre **las dos** versiones al mismo número: la caché en `sw.js` (`const C = '...-vN'`) y la etiqueta visible `Versión N` al final de `index.html`. La página se pide primero a internet (máx. 4 s) y si no hay conexión se usa la copia guardada; así los dispositivos reciben la versión nueva al abrir la app con conexión. Versión actual: 7.
+Subir siempre **las dos** versiones al mismo número: la caché en `sw.js` (`const C = '...-vN'`) y la etiqueta visible `Versión N` al final de `index.html`. La página se pide primero a internet (máx. 4 s) y si no hay conexión se usa la copia guardada; así los dispositivos reciben la versión nueva al abrir la app con conexión. Versión actual: 8.
 
 ## Requisitos que no se deben romper
 1. Campos: nombre, documento de identidad, puesto, correo de trabajo y código. No agregar otros.
@@ -31,6 +31,13 @@ Subir siempre **las dos** versiones al mismo número: la caché en `sw.js` (`con
 - `colStats`: análisis del contenido (correos y su dominio, números de 13 dígitos, textos con forma de nombre, valores numéricos, valores únicos).
 - Las correcciones manuales se recuerdan en el dispositivo y tienen prioridad.
 - Si no hay suficiente seguridad, se abre la pantalla de revisión de columnas. Después de importar se muestra un registro de ejemplo para verificar.
+
+## Confiabilidad de la importación (`build`)
+- Celdas combinadas hacia abajo se copian a cada fila; caracteres invisibles se eliminan.
+- Columnas de respaldo: si la columna elegida está vacía en una fila, se usa otra con el mismo título o el mismo tipo de dato (correo solo del mismo dominio de trabajo; documento solo de 13 dígitos).
+- Se omiten filas que no son personas (vacantes, totales, títulos de sección, encabezado repetido) y filas sin documento, correo ni código.
+- Registros repetidos (mismo documento, correo o código) se unen completando datos.
+- Tras importar se muestra un reporte: faltantes por campo, filas omitidas con su número, nombres extraños, repetidos y aviso de fórmulas sin resultado guardado.
 
 ## Actualizar la lista
 Reemplaza toda la lista y muestra un resumen de altas, bajas y cambios. Si el archivo falla o se cancela, se conserva la lista anterior.
