@@ -168,7 +168,7 @@ dialog::backdrop{background:rgba(11,23,38,.6)}
   <section id="app" hidden>
     <div id="list"></div>
   </section>
-  <p class="ver">Versión 9</p>
+  <p class="ver">Versión 10</p>
 </div></main>
 
 <dialog id="dmap"><div class="dc" id="dmapc"></div></dialog>
@@ -330,7 +330,7 @@ function autoMap(rows){let best=0,bs=-1;
 /* ---------- registros ---------- */
 const mk=(n,f)=>({n:n||'(sin nombre)',f,nn:norm(n),hay:norm([n,f.dpi,f.puesto,f.correo,f.codigo].join(' ')),dig:f.dpi.replace(/\D/g,'')+'|'+f.codigo.replace(/\D/g,'')});
 /* Solo se guardan 5 datos por persona; el resto del Excel se descarta. */
-const ENGINE=9;
+const ENGINE=10;
 const slim=(file,date,rs)=>({v:3,ev:ENGINE,file,date,people:rs.map(r=>[r.n,r.f.dpi,r.f.puesto,r.f.correo,r.f.codigo])});
 const fromSlim=D=>D.people.map(([n,dpi,puesto,correo,codigo])=>mk(n,{dpi,puesto,correo,codigo})).sort((a,b)=>a.nn.localeCompare(b.nn));
 let RAW=null;
@@ -491,6 +491,7 @@ function quality(rep){if(!rep)return '';
   const L=(t,arr,f)=>arr.length?`<details><summary>${t} (${arr.length})</summary><ul class="dl">${arr.map(f).join('')}</ul></details>`:'';
   const nf=k=>rep.falta[k].length;const faltan=['puesto','dpi','correo','codigo'].filter(nf);
   let h=`<div class="qa"><b>Revisión de datos</b>`;
+  if(RAW&&RAW.sheets.length>1)h+=`<p><small>Datos tomados solo de la hoja <b>${esc(RAW.sheets[RAW.si].name)}</b>. ${RAW.sheets.length-1===1?'La otra hoja se ignoró':'Las otras '+(RAW.sheets.length-1)+' hojas se ignoraron'}.</small></p>`;
   if(rep.fNoV)h+=`<p class="warn">El archivo tiene ${rep.fNoV===1?'1 celda':rep.fNoV+' celdas'} con fórmulas sin resultado guardado, y la app las ve vacías. Ábrelo en Excel, guárdalo y vuelve a importarlo.</p>`;
   if(!faltan.length&&!rep.omit.length&&!rep.raro.length&&!rep.conf.length&&!rep.fNoV)h+=`<p class="okk">✓ Todos los colaboradores tienen sus datos completos.</p>`;
   h+=faltan.map(k=>L(`Sin ${LBL[k].toLowerCase()}`,rep.falta[k],n=>`<li>${esc(n)}</li>`)).join('');
@@ -557,7 +558,9 @@ async function importFile(file){
     else sheets=[{name:'CSV',rows:parseCSV(decode(buf))}];
     sheets=sheets.filter(s=>s.rows.some(r=>r.some(v=>String(v).trim())));
     if(!sheets.length)throw new Error('El archivo no tiene datos.');
-    let si=0,best=null;sheets.forEach((s,i)=>{const a=autoMap(s.rows);if(!best||a.score>best.score||(a.score===best.score&&s.rows.length>sheets[si].rows.length)){best=a;si=i}});
+    // Siempre se trabaja con la hoja "Hoja1"; si no existe, con la primera hoja del archivo. Las demás se ignoran.
+    let si=sheets.findIndex(s=>['hoja1','hoja 1','sheet1','sheet 1'].includes(hnorm(s.name)));if(si<0)si=0;
+    const best=autoMap(sheets[si].rows);
     const P={file:file.name,date:Date.now(),sheets,si,hr:best.hr,map:best.map};
     if(confident(P)){const b=build(P);if(b.recs.length){await applyNew(P,b.recs);return}}
     openMap(P);
