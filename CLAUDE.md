@@ -1,0 +1,42 @@
+# Guía del proyecto
+
+App web instalable (PWA) para consultar un listado de personas importado desde Excel o CSV. Funciona sin internet, guarda los datos cifrados en el dispositivo y permite buscar y copiar datos con un toque.
+
+## Archivos
+- `index.html`: toda la app (HTML, CSS y JS en un solo archivo, sin dependencias).
+- `sw.js`: service worker para uso sin conexión.
+- `manifest.json` e íconos: instalación como app.
+
+Publicación: GitHub Pages, rama `main`, carpeta raíz. No hay paso de compilación.
+
+## Al publicar cambios
+Subir siempre **las dos** versiones al mismo número: la caché en `sw.js` (`const C = '...-vN'`) y la etiqueta visible `Versión N` al final de `index.html`. La página se pide primero a internet (máx. 4 s) y si no hay conexión se usa la copia guardada; así los dispositivos reciben la versión nueva al abrir la app con conexión. Versión actual: 7.
+
+## Requisitos que no se deben romper
+1. Campos: nombre, documento de identidad, puesto, correo de trabajo y código. No agregar otros.
+2. Solo se guardan esos 5 campos; el resto de columnas del archivo se descarta al importar.
+3. Documento de identidad sin espacios, en pantalla y al copiar. Se muestra con la etiqueta "Documento".
+4. "Copiar todo" copia solo los valores, uno por línea, en el orden de arriba.
+5. Tocar cualquier dato lo copia. El nombre se muestra grande arriba de la tarjeta.
+6. Búsqueda en vivo sin distinguir tildes ni mayúsculas; también por documento, correo y código.
+7. Funciona sin conexión.
+8. Seguridad: datos cifrados (AES-GCM, clave derivada del PIN con PBKDF2). PIN de 4 a 8 números, bloqueo automático en segundo plano, espera tras varios intentos fallidos. Nada se envía a servidores.
+9. Interfaz mínima: el único botón de gestión es "Actualizar lista" y pide el PIN. Con la app bloqueada no se puede cargar ningún archivo (botón oculto y verificación en `importFile`). "Olvidé mi PIN" solo borra todo, confirmando con la palabra BORRAR.
+10. La detección de columnas debe tolerar cambios de títulos y de orden sin modificar el código.
+
+## Detección de columnas (`index.html`)
+`mapFrom` asigna a cada campo la columna con mayor puntaje, empezando por la pareja más segura:
+- `SYN`: títulos conocidos por campo; el primero de cada lista tiene más peso.
+- `W` / `NO`: palabras del título que suman o restan.
+- `colStats`: análisis del contenido (correos y su dominio, números de 13 dígitos, textos con forma de nombre, valores numéricos, valores únicos).
+- Las correcciones manuales se recuerdan en el dispositivo y tienen prioridad.
+- Si no hay suficiente seguridad, se abre la pantalla de revisión de columnas. Después de importar se muestra un registro de ejemplo para verificar.
+
+## Actualizar la lista
+Reemplaza toda la lista y muestra un resumen de altas, bajas y cambios. Si el archivo falla o se cancela, se conserva la lista anterior.
+
+## Pruebas
+Probar solo con datos inventados: títulos variados, columnas en otro orden y sin conexión. Ancho de pantalla de teléfono (360 a 390 px).
+
+## Formatos
+`.xlsx` (sin librerías, con `DecompressionStream`) y `.csv`. El `.xls` antiguo no se soporta.

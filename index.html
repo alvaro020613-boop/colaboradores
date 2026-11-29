@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#4fb3e8">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Consulta de colaboradores</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE: herramienta de trabajo, rápida y clara; cero adornos, todo a un toque.
+   IDEA: un tarjetero de gafetes de empleado: cada persona es una tarjeta con sus datos listos para copiar.
+   PICTURE: la propia lista con buscador fijo arriba; en vacío, una pila de gafetes dibujada.
+   COLOUR and TYPE: franja cielo #4fb3e8, blanco, tinta #10223a, naranja #ff7a1a solo para la acción; noche #0b1726. Outfit + Inter.
+   LAYOUT: una columna de hasta 720px; buscador pegajoso; tarjetas con chips tocables; diálogos propios. */
+:root{color-scheme:light dark;--bg:light-dark(#f3f7fa,#0b1726);--card:light-dark(#fff,#12233a);--ink:light-dark(#10223a,#e9f1f8);--mute:light-dark(#53677c,#9db2c6);--sky:light-dark(#4fb3e8,#16557d);--onsky:light-dark(#10223a,#fff);--or:#ff7a1a;--line:light-dark(#dce7ef,#23384f);--chip:light-dark(#edf6fc,#1a3150);--mark:light-dark(#ffd9bd,#7a3a10)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2{font-family:Outfit,Inter,sans-serif;font-weight:600;line-height:1.05;text-wrap:balance;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.in{max-width:720px;margin:0 auto;padding:0 max(4vw,14px)}
+.top{background:var(--sky);color:var(--onsky);padding:22px 0 6px}
+.top h1{font-size:clamp(24px,6.6vw,40px)}
+.hd>div{flex:1;min-width:0}
+.stat{margin:6px 0 0;font-size:14px;opacity:.85;overflow-wrap:anywhere}
+.stick{position:sticky;top:0;z-index:5;background:var(--sky);color:var(--onsky);padding:10px 0 12px;box-shadow:0 6px 14px -10px rgba(0,0,0,.4)}
+.sb{display:flex;align-items:center;gap:8px;background:var(--card);color:var(--ink);border-radius:14px;padding:0 6px 0 14px;height:54px;box-shadow:0 2px 0 rgba(16,34,58,.12)}
+.sb svg{flex:none;opacity:.6}
+.sb input{flex:1;border:0;background:none;font-size:18px;height:100%;outline:none}
+.sb input::-webkit-search-cancel-button{display:none}
+.clr{flex:none;width:44px;height:44px;border:0;border-radius:10px;background:var(--chip);font-size:22px;line-height:1}
+.meta{display:flex;justify-content:space-between;gap:10px;font-size:13px;margin-top:8px;opacity:.85}
+main{padding:14px 0 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 12px 10px;margin-bottom:10px}
+.nm,.pu,.chip{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;text-align:start;padding:6px 6px;border-radius:10px}
+.nm{font:600 18px/1.25 Outfit,Inter,sans-serif;min-height:44px}
+.pu{color:var(--mute);font-size:15px;min-height:36px;padding-top:0}
+.nm:active,.pu:active,.chip:active{background:var(--chip)}
+.nm span,.pu span{flex:1}
+.ic{flex:none;opacity:.45;width:18px;height:18px}
+mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.chip{width:auto;max-width:100%;background:var(--chip);min-height:44px;padding:6px 10px}
+.chip small{font-size:12px;color:var(--mute);font-weight:600}
+.chip span{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.acts{display:flex;gap:8px;border-top:1px solid var(--line);padding-top:8px}
+.btn,.all,.ghost,.more,.pri,.sec{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:12px;border:0;padding:0 16px;font-weight:600;font-size:15px}
+.all,.pri{background:var(--or);color:#1b0d02;flex:1}
+.ghost,.sec{background:var(--chip);flex:1}
+.more{width:100%;background:var(--chip);margin-top:4px}
+.none{text-align:center;color:var(--mute);padding:30px 10px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
+.tools>*{flex:1 1 150px}
+.btn input{display:none}
+.empty{text-align:center;padding-top:8px}
+.empty svg.art{width:min(300px,80vw);height:auto;display:block;margin:6px auto 10px}
+.empty h2{font-size:26px;margin-bottom:8px}
+.steps{text-align:start;margin:14px auto 18px;padding:0;list-style:none;counter-reset:s;max-width:460px}
+.steps li{counter-increment:s;display:flex;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.steps li::before{content:counter(s);flex:none;width:28px;height:28px;border-radius:50%;background:var(--sky);color:var(--onsky);display:grid;place-items:center;font-weight:700;font-size:14px}
+.big{width:100%;max-width:460px;min-height:56px;font-size:17px}
+.priv{font-size:13px;color:var(--mute);max-width:460px;margin:14px auto 0}
+dialog{border:0;border-radius:20px;padding:0;width:min(560px,94vw);max-height:90vh;background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(11,23,38,.6)}
+.dc{padding:20px;max-height:90vh;overflow:auto}
+.dc h2{font-size:24px;margin-bottom:6px}
+.dc p{margin:4px 0 12px;color:var(--mute);font-size:15px}
+.dc label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:10px 0 0}
+.dc select,.dc textarea{display:block;width:100%;margin-top:4px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 10px;font-size:16px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+@media(max-width:420px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.dc details{margin-top:8px;font-size:14px}
+.dc summary{min-height:36px;display:flex;align-items:center;color:var(--mute)}
+.prev{margin-top:14px;background:var(--bg);border-radius:12px;padding:10px 12px;font-size:14px}
+.prev b{font-family:Outfit,Inter,sans-serif}
+.prev div{padding:6px 0;border-bottom:1px solid var(--line)}.prev div:last-child{border:0}
+.dbtn{display:flex;gap:8px;margin-top:16px;position:sticky;bottom:-20px;background:var(--card);padding:10px 0 4px}
+.kv{border-top:1px solid var(--line)}
+.kv button{display:flex;flex-direction:column;align-items:flex-start;width:100%;border:0;border-bottom:1px solid var(--line);background:none;text-align:start;padding:9px 4px;min-height:52px}
+.kv button:active{background:var(--chip)}
+.kv small{font-size:12px;color:var(--mute);font-weight:600}
+.kv span{overflow-wrap:anywhere}
+.pinin{display:block;width:100%;max-width:280px;margin:10px auto;height:56px;text-align:center;font-size:26px;letter-spacing:.35em;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink)}
+.err{color:#d43d2a;min-height:1.5em;font-weight:600;margin:6px 0}
+.dl{margin:6px 0 4px;padding-left:20px;font-size:14px;max-height:40vh;overflow:auto}.dl li{padding:4px 0;overflow-wrap:anywhere}.dl small{color:var(--mute)}
+.hd{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.upd{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;border:0;border-radius:12px;background:rgba(255,255,255,.9);color:#10223a;font-weight:600;font-size:14px;padding:0 12px;margin-top:2px}
+.fl{display:grid;gap:5px;margin:2px 0 8px}
+.fr{display:grid;grid-template-columns:76px minmax(0,1fr) 18px;align-items:center;gap:8px;width:100%;border:0;background:var(--chip);border-radius:10px;padding:8px 10px;min-height:44px;text-align:start}
+.fr:active{filter:brightness(.94)}
+.fr small{font-size:12px;color:var(--mute);font-weight:600}
+.fr span{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.fr.off{background:none;color:var(--mute);font-style:italic;min-height:36px}
+.prev small{color:var(--mute);font-weight:600}
+.ver{text-align:center;font-size:12px;color:var(--mute);margin:28px 0 0;opacity:.8}
+.linkb{border:0;background:none;color:var(--mute);text-decoration:underline;min-height:44px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,30px);opacity:0;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:999px;font-weight:600;font-size:15px;pointer-events:none;transition:.2s;z-index:50;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="in hd">
+  <div><h1>Colaboradores</h1>
+  <p class="stat" id="stat">Consulta rápida del listado de Recursos Humanos</p></div>
+  <button class="upd" id="upd" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Actualizar lista</button>
+</div></header>
+<div class="stick" id="stick" hidden><div class="in">
+  <div class="sb">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8"/></svg>
+    <input id="q" type="search" placeholder="Buscar por nombre, documento, correo…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Buscar colaborador">
+    <button class="clr" id="clr" hidden aria-label="Borrar búsqueda">×</button>
+  </div>
+  <div class="meta"><span id="count"></span><span>Toca un dato para copiarlo</span></div>
+</div></div>
+
+<main><div class="in">
+  <section class="empty" id="lock" hidden>
+    <svg class="art" viewBox="0 0 300 150" aria-hidden="true" style="width:min(200px,60vw)">
+      <path d="M115 70V52a35 35 0 0 1 70 0v18" fill="none" stroke="#10223a" stroke-width="12" stroke-linecap="round"/>
+      <rect x="90" y="66" width="120" height="78" rx="16" fill="#4fb3e8" stroke="#10223a" stroke-width="3"/>
+      <circle cx="150" cy="98" r="10" fill="#10223a"/><rect x="145" y="102" width="10" height="22" rx="4" fill="#10223a"/>
+      <circle cx="222" cy="68" r="12" fill="#ff7a1a"/>
+    </svg>
+    <h2>Lista protegida</h2>
+    <p class="priv" style="margin-top:0">Escribe tu PIN para ver los colaboradores.</p>
+    <form id="lockf"><input id="pin" class="pinin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="PIN"><button class="pri big">Abrir</button></form>
+    <p class="err" id="pinerr"></p>
+    <button class="linkb" id="forgot">Olvidé mi PIN</button>
+  </section>
+  <section class="empty" id="loading"><p class="priv">Abriendo…</p></section>
+  <section class="empty" id="empty" hidden>
+    <svg class="art" viewBox="0 0 300 170" aria-hidden="true">
+      <rect x="70" y="30" width="170" height="110" rx="14" fill="#ff7a1a" transform="rotate(-8 155 85)"/>
+      <rect x="62" y="26" width="176" height="114" rx="14" fill="#4fb3e8" opacity=".55" transform="rotate(5 150 83)"/>
+      <rect x="55" y="24" width="190" height="120" rx="14" fill="#fff" stroke="#10223a" stroke-width="3"/>
+      <rect x="55" y="24" width="190" height="30" rx="14" fill="#10223a"/><rect x="55" y="40" width="190" height="14" fill="#10223a"/>
+      <circle cx="98" cy="96" r="22" fill="#4fb3e8"/><circle cx="98" cy="90" r="9" fill="#fff"/><path d="M82 112a16 12 0 0 1 32 0" fill="#fff"/>
+      <rect x="132" y="76" width="92" height="10" rx="5" fill="#10223a"/>
+      <rect x="132" y="94" width="70" height="8" rx="4" fill="#9db2c6"/>
+      <rect x="132" y="110" width="80" height="8" rx="4" fill="#ff7a1a"/>
+      <rect x="128" y="33" width="44" height="10" rx="5" fill="#4fb3e8"/>
+    </svg>
+    <h2>Importa el listado de RRHH</h2>
+    <ol class="steps">
+      <li>Pide a Recursos Humanos el listado en Excel (.xlsx) o CSV.</li>
+      <li>Pásalo a tu teléfono (WhatsApp, correo o Drive → Descargar).</li>
+      <li>Toca “Importar archivo” y elígelo. Las columnas se detectan solas.</li>
+    </ol>
+    <label class="btn pri big">Importar archivo<input type="file" id="f1" accept=".xlsx,.csv,.xls,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/comma-separated-values"></label>
+    <p><button class="sec big" id="demo">Probar con datos de ejemplo</button></p>
+    <p class="priv">El archivo se lee y se guarda solo en este teléfono. No se envía a ningún servidor.</p>
+  </section>
+
+  <section id="app" hidden>
+    <div id="list"></div>
+  </section>
+  <p class="ver">Versión 7</p>
+</div></main>
+
+<dialog id="dmap"><div class="dc" id="dmapc"></div></dialog>
+<dialog id="dmsg"><div class="dc" id="dmsgc"></div></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const strip=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const norm=s=>strip(s).replace(/\s+/g,' ').trim();
+const ICO='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>';
+const LBL={nombre:'Nombre',dpi:'Documento',puesto:'Puesto',correo:'Correo',codigo:'Código'};
+let DB=null,pending=null,recs=[],cur=[],shown=60,KEY=null,SALT=null,locked=false;
+
+/* ---------- lectura de archivos ---------- */
+async function unzip(buf){
+  const u8=new Uint8Array(buf),dv=new DataView(buf);let e=-1;
+  for(let i=u8.length-22;i>=Math.max(0,u8.length-70000);i--){if(dv.getUint32(i,true)===0x06054b50){e=i;break}}
+  if(e<0)throw new Error('El archivo parece dañado o no es un Excel válido.');
+  const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const files={};
+  for(let k=0;k<n;k++){
+    if(dv.getUint32(p,true)!==0x02014b50)break;
+    const nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true);
+    const name=new TextDecoder().decode(u8.subarray(p+46,p+46+nl)).toLowerCase();
+    files[name]={m:dv.getUint16(p+10,true),cs:dv.getUint32(p+20,true),off:dv.getUint32(p+42,true)};
+    p+=46+nl+xl+cl;
+  }
+  return async name=>{
+    const f=files[name.toLowerCase()];if(!f)return null;
+    const s=f.off+30+dv.getUint16(f.off+26,true)+dv.getUint16(f.off+28,true);
+    const data=u8.subarray(s,s+f.cs);
+    if(f.m===0)return new TextDecoder().decode(data);
+    const out=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
+    return new TextDecoder().decode(out);
+  };
+}
+const X=t=>new DOMParser().parseFromString(t,'application/xml');
+const tags=(n,t)=>Array.from(n.getElementsByTagNameNS('*',t));
+const fixNum=v=>v===''||!isFinite(+v)?v:String(parseFloat((+v).toPrecision(15)));
+function colIdx(ref){let n=0;for(const ch of ref.toUpperCase()){const c=ch.charCodeAt(0);if(c<65||c>90)break;n=n*26+c-64}return n-1}
+async function readXlsx(buf){
+  const read=await unzip(buf);
+  const wbT=await read('xl/workbook.xml');if(!wbT)throw new Error('No encontré hojas en el Excel.');
+  const wb=X(wbT),rels=X((await read('xl/_rels/workbook.xml.rels'))||'<r/>'),rm={};
+  tags(rels,'Relationship').forEach(r=>rm[r.getAttribute('Id')]=r.getAttribute('Target'));
+  const ssT=await read('xl/sharedStrings.xml');
+  const ss=ssT?tags(X(ssT),'si').map(si=>tags(si,'t').filter(t=>t.parentNode.localName!=='rPh').map(t=>t.textContent).join('')):[];
+  const out=[];let i=0;
+  for(const s of tags(wb,'sheet')){
+    i++;if(s.getAttribute('state')==='hidden')continue;
+    const rid=s.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id')||s.getAttribute('r:id');
+    let t=rm[rid]||('worksheets/sheet'+i+'.xml');t=t.startsWith('/')?t.slice(1):'xl/'+t.replace(/^\.\//,'');
+    const txt=await read(t);if(!txt)continue;
+    const rows=[];
+    tags(X(txt),'row').forEach(r=>{
+      const row=[];let auto=0;
+      tags(r,'c').forEach(c=>{
+        const ref=c.getAttribute('r'),ix=ref?colIdx(ref):auto;auto=ix+1;
+        const ty=c.getAttribute('t');let v='';
+        if(ty==='inlineStr')v=tags(c,'t').map(x=>x.textContent).join('');
+        else{const ve=tags(c,'v')[0];v=ve?ve.textContent:'';
+          if(ty==='s')v=ss[+v]??'';else if(ty==='b')v=v==='1'?'Sí':'No';else if(!ty||ty==='n')v=fixNum(v)}
+        row[ix]=v;
+      });
+      rows[(+r.getAttribute('r')||rows.length+1)-1]=Array.from(row,x=>x??'');
+    });
+    out.push({name:s.getAttribute('name')||('Hoja '+i),rows:Array.from(rows,r=>r||[])});
+  }
+  return out;
+}
+function decode(buf){try{return new TextDecoder('utf-8',{fatal:true}).decode(buf).replace(/^﻿/,'')}catch(e){return new TextDecoder('windows-1252').decode(buf)}}
+function parseCSV(text){
+  const first=text.split(/\r?\n/,1)[0];
+  const d=[';','\t',','].map(c=>[c,first.split(c).length]).sort((a,b)=>b[1]-a[1])[0][0];
+  const rows=[];let row=[],f='',q=false;
+  for(let i=0;i<text.length;i++){const ch=text[i];
+    if(q){if(ch==='"'){if(text[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}
+    else if(ch==='"')q=true;else if(ch===d){row.push(f);f=''}
+    else if(ch==='\n'){row.push(f.replace(/\r$/,''));rows.push(row);row=[];f=''}else f+=ch}
+  if(f||row.length){row.push(f.replace(/\r$/,''));rows.push(row)}
+  return rows;
+}
+
+/* ---------- detección inteligente de columnas ----------
+   Se combinan 4 pistas: 1) títulos conocidos, 2) palabras sueltas del título,
+   3) el CONTENIDO real de cada columna (correos y su dominio, 13 dígitos, nombres de personas, números),
+   4) lo que corrijas a mano se recuerda. Se asigna primero la pareja columna-dato más segura. */
+const KF=['nombre','dpi','puesto','correo','codigo'];
+const SYN={
+ codigo:['codigo alternativo','cod alternativo','codigo empleado','codigo de empleado','codigo colaborador','codigo','cod','id empleado','ficha','carnet','no empleado','numero de empleado'],
+ nombre:['nombres apellidos','nombres y apellidos','nombre completo','apellidos nombres','apellidos y nombres','nombre del colaborador','nombre colaborador','nombre del empleado','nombre empleado','colaborador','empleado','nombre','nombres'],
+ correo:['email interno','correo interno','correo institucional','email institucional','correo corporativo','email corporativo','correo empresarial','correo laboral','correo electronico','correo','email','e mail','mail'],
+ puesto:['nombre plaza','nombre de plaza','nombre de la plaza','nombre puesto','nombre del puesto','puesto','cargo','plaza','posicion','titulo del puesto','ocupacion'],
+ dpi:['dpi numero','numero dpi','numero de dpi','no dpi','dpi','cui','numero de cui','documento de identificacion','documento personal de identificacion']
+};
+const W={codigo:/\b(codigo|cod|id|ficha|carnet|correlativo)\b/,nombre:/\b(nombres?|apellidos?|colaborador|empleado|trabajador)\b/,
+ correo:/\b(correo|email|e mail|mail)\b/,puesto:/\b(puesto|cargo|plaza|posicion|ocupacion|titulo)\b/,dpi:/\b(dpi|cui)\b/};
+const NO={
+ codigo:/\b(plaza|puesto|depto|departamento|centro|costo|banco|postal|area|cuenta|nit|dpi|cui|igss|jefe|supervisor|cliente|proveedor|unidad|sucursal|agencia)\b/,
+ nombre:/\b(jefe|supervisor|puesto|plaza|cargo|empresa|banco|contacto|emergencia|beneficiario|padre|madre|conyuge|usuario|cliente|correo|email|mail|codigo|cod|departamento|area|unidad|sucursal|agencia|centro|gerencia)\b/,
+ correo:/\b(personal|particular|privado|alterno|alternativo|secundario|otro|jefe|supervisor)\b/,
+ puesto:/\b(codigo|cod|id|numero|no|fecha|salario|sueldo|tipo|estado|jefe)\b/,
+ dpi:/\b(fecha|vencimiento|emision|lugar|municipio|departamento|extendido|extension)\b/};
+const GOODMAIL=/\b(interno|institucional|corporativo|empresa|empresarial|laboral|trabajo|oficina)\b/;
+const FREE=/@(gmail|hotmail|yahoo|outlook|live|icloud|msn|aol|protonmail|proton|ymail)\./i;
+const hnorm=h=>norm(h).replace(/[^a-z0-9ñ ]+/g,' ').replace(/\s+/g,' ').trim();
+function colStats(rows,hr,n){
+  const data=rows.slice(hr+1,hr+401).filter(r=>r&&r.some(v=>String(v).trim()));const st=[];
+  for(let i=0;i<n;i++){let ne=0,em=0,fr=0,dp=0,nm=0,nu=0;const doms={},vals=new Set();
+    for(const r of data){const v=String(r[i]??'').trim();if(!v)continue;ne++;vals.add(v.toLowerCase());
+      if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)){em++;if(FREE.test(v))fr++;const d=v.split('@')[1].toLowerCase();doms[d]=(doms[d]||0)+1}
+      if(/^\d{13}$/.test(v.replace(/[\s-]/g,'')))dp++;
+      if(/^[\d\s.,-]+$/.test(v))nu++;
+      if(/^[a-zà-ÿñ'.]+( [a-zà-ÿñ'.]+){1,6}$/i.test(v))nm++}
+    const top=Math.max(0,...Object.values(doms));
+    st.push({ne,em:ne?em/ne:0,fr:em?fr/em:0,dom:em?top/em:0,dp:ne?dp/ne:0,nm:ne?nm/ne:0,nu:ne?nu/ne:0,un:ne?vals.size/ne:0})}
+  return st}
+function getPrefs(){try{return JSON.parse(localStorage.getItem('colab-prefs2')||'{}')}catch(e){return {}}}
+function fieldScore(k,h,s,P){
+  if(!h&&!s.ne)return 0;
+  const syn=SYN[k].indexOf(h);let v=syn>=0?300-syn*8:(h&&W[k].test(h)?80:0);
+  if(h&&syn<0&&NO[k].test(h))v-=200;
+  if(s.ne){
+    if(k==='correo'){if(s.em>.5){v+=100;if(GOODMAIL.test(h))v+=80;v+=(1-s.fr)*120+s.dom*60}else v=Math.min(v,0)}
+    else if(s.em>.3)return -999;
+    if(k==='dpi'){if(s.dp>.5)v+=150+s.dp*100;else if(v>0&&s.dp<.1&&s.nu<.5)v-=150}
+    else if(s.dp>.6)v-=150;
+    if(k==='nombre'){if(s.nm>.6)v+=60+s.un*40;else if(v>0&&s.nm<.2)v-=120;if(v<=0&&syn<0&&s.nm>.8&&s.un>.9&&!(h&&NO.nombre.test(h)))v=20}
+    if(k==='puesto'){if(s.nu>.7)v-=150;else if(v>0&&s.un<.7)v+=30}
+    if(k==='codigo'&&v>0&&s.un<.5)v-=60}
+  if(v>0&&P[k]&&h&&P[k]===h)v+=600;
+  return v}
+function mapFrom(rows,hr){
+  const H=rows[hr]||[],n=Math.max(H.length,0,...rows.slice(hr+1,hr+60).map(r=>(r||[]).length));
+  const st=colStats(rows,hr,n),P=getPrefs(),hs=i=>hnorm(H[i]??''),m={nombre:[],dpi:-1,puesto:-1,correo:-1,codigo:-1};
+  const pairs=[];KF.forEach(k=>{for(let i=0;i<n;i++){const v=fieldScore(k,hs(i),st[i],P);if(v>0)pairs.push([v,k,i])}});
+  pairs.sort((a,b)=>b[0]-a[0]);const usedC=new Set(),usedF=new Set();
+  for(const [v,k,i] of pairs){if(usedC.has(i)||usedF.has(k))continue;usedC.add(i);usedF.add(k);if(k==='nombre')m.nombre=[i];else m[k]=i}
+  const pn=Array.isArray(P.nombre)&&P.nombre.length>1?P.nombre.map(x=>H.findIndex((h,i)=>hs(i)===x)):[];
+  if(pn.length&&pn.every(i=>i>=0))m.nombre=pn;
+  else{const parts=H.map((h,i)=>[hs(i),i]).filter(([h,i])=>(!usedC.has(i)||m.nombre.includes(i))&&/^(primer|segundo|tercer|1er|2do)? ?(nombre|apellido)s?( de casada)?$/.test(h));
+    if(parts.length>1)m.nombre=[...parts.filter(p=>p[0].includes('nombre')),...parts.filter(p=>p[0].includes('apellido'))].map(p=>p[1]).slice(0,4)}
+  return m}
+function headerHits(r){return KF.filter(k=>r.some(h=>{const x=hnorm(h);return x&&(SYN[k].includes(x)||W[k].test(x))})).length}
+function confident(P){const rows=P.sheets[P.si].rows,m=P.map;if(!m.nombre.length||m.dpi<0||m.correo<0||m.puesto<0||m.codigo<0)return false;
+  const st=colStats(rows,P.hr,Math.max(m.dpi,m.correo)+1);return st[m.dpi].dp>.8&&st[m.correo].em>.8}
+function autoMap(rows){let best=0,bs=-1;
+  for(let i=0;i<Math.min(25,rows.length);i++){const c=headerHits(rows[i]||[]);if(c>bs){bs=c;best=i}}
+  if(bs<=0){best=Math.max(0,rows.findIndex(r=>r&&r.some(v=>String(v).trim())))}
+  return {hr:best,map:mapFrom(rows,best),score:bs}}
+
+/* ---------- registros ---------- */
+const mk=(n,f)=>({n:n||'(sin nombre)',f,nn:norm(n),hay:norm([n,f.dpi,f.puesto,f.correo,f.codigo].join(' ')),dig:f.dpi.replace(/\D/g,'')+'|'+f.codigo.replace(/\D/g,'')});
+/* Solo se guardan 5 datos por persona; el resto del Excel se descarta. */
+const slim=(file,date,rs)=>({v:3,file,date,people:rs.map(r=>[r.n,r.f.dpi,r.f.puesto,r.f.correo,r.f.codigo])});
+const fromSlim=D=>D.people.map(([n,dpi,puesto,correo,codigo])=>mk(n,{dpi,puesto,correo,codigo})).sort((a,b)=>a.nn.localeCompare(b.nn));
+let RAW=null;
+function build(P){
+  const rows=P.sheets[P.si].rows,H=(rows[P.hr]||[]).map((h,i)=>String(h??'').trim()||('Columna '+(i+1))),m=P.map;
+  const g=(r,i)=>i>=0?String(r[i]??'').trim():'';const out=[];
+  for(let ri=P.hr+1;ri<rows.length;ri++){const r=rows[ri]||[];if(!r.some(v=>String(v).trim()))continue;
+    const n=m.nombre.filter(i=>i>=0).map(i=>g(r,i)).filter(Boolean).join(' ').replace(/\s+/g,' ');
+    const f={dpi:g(r,m.dpi),puesto:g(r,m.puesto),correo:g(r,m.correo),codigo:g(r,m.codigo)};
+    if(!n&&!f.dpi&&!f.correo&&!f.codigo)continue;
+    out.push(mk(n,f))}
+  out.sort((a,b)=>a.nn.localeCompare(b.nn));
+  return {recs:out,H}}
+const dpiDigits=v=>{const d=v.replace(/\D/g,'');return d.length===13?d:v};
+const show=(k,v)=>k==='dpi'?dpiDigits(v):v;
+const copyVal=(k,v)=>k==='dpi'?dpiDigits(v):v;
+const allText=r=>[r.n,...['dpi','puesto','correo','codigo'].map(k=>copyVal(k,r.f[k]))].filter(Boolean).join('\n');
+
+/* ---------- búsqueda y pintado ---------- */
+function hl(name,toks){if(!toks.length)return esc(name);
+  const ch=Array.from(name),map=[];let s='';
+  ch.forEach((c,i)=>{for(const x of strip(c)){s+=x;map.push(i)}});
+  const on=new Array(ch.length).fill(false);
+  toks.forEach(t=>{let p=(' '+s).indexOf(' '+t);if(p<0)p=s.indexOf(t);if(p>=0)for(let k=p;k<p+t.length&&k<map.length;k++)on[map[k]]=true});
+  let o='',op=false;ch.forEach((c,i)=>{if(on[i]&&!op){o+='<mark>';op=true}if(!on[i]&&op){o+='</mark>';op=false}o+=esc(c)});
+  return o+(op?'</mark>':'')}
+const ROWS=['puesto','dpi','correo','codigo'];
+const card=(r,toks,i)=>`<article class="card" data-i="${i}">
+<button class="nm" data-act="c" data-k="nombre"><span>${hl(r.n,toks)}</span>${ICO}</button>
+<div class="fl">${ROWS.map(k=>r.f[k]?`<button class="fr" data-act="c" data-k="${k}"><small>${LBL[k]}</small><span>${esc(show(k,r.f[k]))}</span>${ICO}</button>`:`<div class="fr off"><small>${LBL[k]}</small><span>sin dato</span></div>`).join('')}</div>
+<div class="acts"><button class="all" data-act="all">Copiar todo</button></div></article>`;
+function render(){
+  const has=!!DB;$('#loading').hidden=true;$('#lock').hidden=!locked;$('#empty').hidden=has||locked;$('#app').hidden=!has;$('#stick').hidden=!has;$('#upd').hidden=!has;
+  if(!has){$('#stat').textContent=locked?'Lista protegida con PIN':'Consulta rápida del listado de Recursos Humanos';return}
+  $('#stat').textContent=`${recs.length.toLocaleString('es')} colaboradores · ${DB.file} · ${new Date(DB.date).toLocaleDateString('es',{day:'numeric',month:'short',year:'numeric'})}`;
+  const q=$('#q').value,nq=norm(q),toks=nq?nq.split(' '):[];$('#clr').hidden=!q;
+  let res;
+  if(!toks.length)res=recs;
+  else{const qd=q.replace(/[\s-]/g,''),isNum=/^\d{3,}$/.test(qd);res=[];
+    for(const r of recs){if(!(toks.every(t=>r.hay.includes(t))||(isNum&&r.dig.includes(qd))))continue;
+      const w=' '+r.nn;r.rk=r.nn.startsWith(nq)?0:toks.every(t=>w.includes(' '+t))?1:toks.every(t=>r.nn.includes(t))?2:3;res.push(r)}
+    res.sort((a,b)=>a.rk-b.rk||a.nn.localeCompare(b.nn))}
+  cur=res;$('#count').textContent=toks.length?`${res.length} de ${recs.length}`:`${recs.length} en total`;
+  $('#list').innerHTML=res.length?res.slice(0,shown).map((r,i)=>card(r,toks,i)).join('')+(res.length>shown?`<button class="more" data-act="more">Mostrar más (${res.length-shown} restantes)</button>`:''):`<p class="none">No hay coincidencias para “${esc(q)}”.</p>`;
+}
+let raf=0;$('#q').addEventListener('input',()=>{shown=60;cancelAnimationFrame(raf);raf=requestAnimationFrame(render)});
+$('#clr').addEventListener('click',()=>{$('#q').value='';shown=60;render();$('#q').focus()});
+
+/* ---------- copiar ---------- */
+let tt=0;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1600)}
+async function copy(text,label){let ok=false;
+  try{await navigator.clipboard.writeText(text);ok=true}catch(e){
+    try{const t=document.createElement('textarea');t.value=text;t.setAttribute('readonly','');t.style.cssText='position:fixed;top:0;opacity:0';document.body.appendChild(t);t.select();ok=document.execCommand('copy');t.remove()}catch(e2){}}
+  if(ok){toast('✓ Copiado: '+label);try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
+  else{msg('Copia manual','Mantén presionado el texto y elige Copiar.',`<textarea rows="5" readonly>${esc(text)}</textarea>`);const ta=$('#dmsgc textarea');ta&&ta.select()}}
+$('#list').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;
+  if(b.dataset.act==='more'){shown+=60;render();return}
+  const r=cur[+b.closest('.card').dataset.i];if(!r)return;const a=b.dataset.act;
+  if(a==='c'){const k=b.dataset.k;copy(k==='nombre'?r.n:copyVal(k,r.f[k]),LBL[k])}
+  else if(a==='all')copy(allText(r),'Datos');
+});
+
+/* ---------- mensajes ---------- */
+function msg(title,text,extra='',buttons=[['Entendido','sec',null]]){
+  return new Promise(res=>{
+    $('#dmsgc').innerHTML=`<h2>${esc(title)}</h2><p>${esc(text)}</p>${extra}<div class="dbtn">${buttons.map((b,i)=>`<button class="${b[1]}" data-i="${i}">${esc(b[0])}</button>`).join('')}</div>`;
+    $('#dmsgc .dbtn').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#dmsg').close();res(buttons[+b.dataset.i][2])};
+    $('#dmsg').showModal()})}
+
+/* ---------- columnas ---------- */
+function openMap(P){
+  pending=P;const rows=P.sheets[P.si].rows,H=rows[P.hr]||[],m=P.map;
+  const hn=i=>String(H[i]??'').trim()||('Columna '+(i+1));
+  const opts=sel=>`<option value="-1">— ninguna —</option>`+H.map((h,i)=>`<option value="${i}"${i===sel?' selected':''}>${esc(hn(i))}</option>`).join('');
+  const rowsOpt=rows.slice(0,20).map((r,i)=>`<option value="${i}"${i===P.hr?' selected':''}>Fila ${i+1}: ${esc((r||[]).filter(v=>String(v).trim()).slice(0,4).join(' · ').slice(0,60)||'(vacía)')}</option>`).join('');
+  const nm=i=>m.nombre[i]??-1;
+  $('#dmapc').innerHTML=`<h2>Revisa las columnas</h2><p>Las detecté automáticamente. Si algo no cuadra, corrígelo aquí.</p>
+  ${P.sheets.length>1?`<label>Hoja<select id="m-si">${P.sheets.map((s,i)=>`<option value="${i}"${i===P.si?' selected':''}>${esc(s.name)}</option>`).join('')}</select></label>`:''}
+  <label>Fila donde están los títulos<select id="m-hr">${rowsOpt}</select></label>
+  <div class="grid2">
+   <label>Nombre<select id="m-n0">${opts(nm(0))}</select></label>
+   <label>Apellidos (si vienen aparte)<select id="m-n1">${opts(nm(1))}</select></label>
+   <label>Documento<select id="m-dpi">${opts(m.dpi)}</select></label>
+   <label>Puesto<select id="m-puesto">${opts(m.puesto)}</select></label>
+   <label>Correo<select id="m-correo">${opts(m.correo)}</select></label>
+   <label>Código<select id="m-codigo">${opts(m.codigo)}</select></label>
+  </div>
+  <details${nm(2)>=0?' open':''}><summary>Más partes del nombre</summary><div class="grid2">
+   <label>Parte 3<select id="m-n2">${opts(nm(2))}</select></label><label>Parte 4<select id="m-n3">${opts(nm(3))}</select></label></div></details>
+  <div class="prev" id="m-prev"></div>
+  <div class="dbtn"><button class="sec" id="m-no">Cancelar</button><button class="pri" id="m-ok">Listo, guardar</button></div>`;
+  const prev=()=>{const {recs:rs}=build(pending);
+    $('#m-prev').innerHTML=`<b>Vista previa · ${rs.length} colaboradores</b>`+rs.slice(0,3).map(r=>`<div><b>${esc(r.n)}</b><br>${['dpi','puesto','correo','codigo'].filter(k=>r.f[k]).map(k=>LBL[k]+': '+esc(show(k,r.f[k]))).join(' · ')||'—'}</div>`).join('')};
+  $('#dmapc').onchange=e=>{const id=e.target.id,v=+e.target.value;
+    if(id==='m-si'){const a=autoMap(pending.sheets[v].rows);Object.assign(pending,{si:v,hr:a.hr,map:a.map});openMap(pending);return}
+    if(id==='m-hr'){pending.hr=v;pending.map=mapFrom(pending.sheets[pending.si].rows,v);openMap(pending);return}
+    pending._touched=true;pending.map={nombre:[0,1,2,3].map(i=>+$('#m-n'+i).value).filter(x=>x>=0),dpi:+$('#m-dpi').value,puesto:+$('#m-puesto').value,correo:+$('#m-correo').value,codigo:+$('#m-codigo').value};prev()};
+  $('#m-no').onclick=()=>$('#dmap').close();
+  $('#m-ok').onclick=async()=>{const {recs:rs}=build(pending);if(!rs.length){msg('Sin colaboradores','Con estas columnas no encontré filas con datos. Revisa la fila de títulos o la hoja.');return}
+    if(pending._touched)try{const H=pending.sheets[pending.si].rows[pending.hr]||[],hn=i=>i>=0?hnorm(H[i]??''):'',m=pending.map,p=getPrefs();
+      ['dpi','puesto','correo','codigo'].forEach(k=>{if(hn(m[k]))p[k]=hn(m[k])});p.nombre=m.nombre.map(hn).filter(Boolean);
+      localStorage.setItem('colab-prefs2',JSON.stringify(p))}catch(e){}
+    const re=pending===RAW;$('#dmap').close();await applyNew(pending,rs,re)};
+  prev();if(!$('#dmap').open)$('#dmap').showModal()}
+
+/* ---------- aplicar lista nueva + resumen de cambios ---------- */
+const FK=['nombre','dpi','puesto','correo','codigo'];
+const pkey=p=>{const d=String(p[1]||'').replace(/\D/g,'');return d.length>=8?'d'+d:p[4]?'c'+norm(p[4]):'n'+norm(p[0])};
+const sample=r=>`<div class="prev"><b>${esc(r.n)}</b>${ROWS.map(k=>`<div><small>${LBL[k]}:</small> ${r.f[k]?esc(show(k,r.f[k])):'<i>sin dato</i>'}</div>`).join('')}</div>`;
+async function afterImport(title,text,extra){
+  const r=await msg(title,text,extra+`<p style="margin-top:14px">Así quedó un colaborador de ejemplo. Revisa que cada dato esté en su lugar:</p>`+sample(recs[0]),[['Revisar columnas','sec','remap'],['Todo bien','pri',null]]);
+  if(r==='remap'&&RAW)openMap(RAW)}
+async function applyNew(P,rs,remap){
+  const old=!remap&&DB&&DB.people?DB.people:null;
+  RAW=P;DB=slim(P.file,P.date,rs);recs=rs;$('#q').value='';shown=60;render();await commit();
+  if(remap){toast('✓ Columnas actualizadas');return}
+  if(!old){afterImport('Lista importada',`${rs.length} colaboradores importados.`,'');return}
+  const om=new Map(old.map(p=>[pkey(p),p])),nm=new Map(DB.people.map(p=>[pkey(p),p]));
+  const nuevos=[],salen=[],cambios=[];
+  nm.forEach((p,k)=>{const o=om.get(k);if(!o){nuevos.push(p[0]);return}
+    const d=FK.map((f,i)=>norm(o[i])!==norm(p[i])?`${LBL[f]}: ${o[i]||'(vacío)'} → ${p[i]||'(vacío)'}`:'').filter(Boolean);
+    if(d.length)cambios.push([p[0],d])});
+  om.forEach((p,k)=>{if(!nm.has(k))salen.push(p[0])});
+  const list=(t,arr,f)=>arr.length?`<details><summary>${t} (${arr.length})</summary><ul class="dl">${arr.map(f).join('')}</ul></details>`:'';
+  const tot=nuevos.length+salen.length+cambios.length;
+  afterImport('Lista actualizada',tot?`${rs.length} colaboradores · ${nuevos.length} nuevos · ${salen.length} ya no están · ${cambios.length} con cambios`:`${rs.length} colaboradores · sin cambios respecto a la lista anterior`,
+    list('Nuevos',nuevos,n=>`<li>${esc(n)}</li>`)+list('Ya no están',salen,n=>`<li>${esc(n)}</li>`)+list('Con cambios',cambios,([n,d])=>`<li><b>${esc(n)}</b>${d.map(x=>`<br><small>${esc(x)}</small>`).join('')}</li>`))}
+
+/* ---------- actualizar lista (pide PIN) ---------- */
+const ACC='.xlsx,.csv,.xls,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/comma-separated-values';
+async function checkPin(pin){if(!KEY)return true;
+  if(Date.now()<waitUntil)return 'wait';
+  try{const st=await get();const k=await deriveKey(pin,st.salt);await crypto.subtle.decrypt({name:'AES-GCM',iv:st.iv},k,st.ct);fails=0;return true}
+  catch(e){if(++fails>=5){fails=0;waitUntil=Date.now()+30000}return false}}
+function chooseFile(){const d=$('#dmsg');
+  $('#dmsgc').innerHTML=`<h2>Elige el archivo nuevo</h2><p>La lista actual se reemplazará por la del archivo. Si algo falla, se conserva la actual.</p>
+  <label class="btn pri big" style="width:100%">Elegir archivo Excel<input type="file" id="f2" accept="${ACC}"></label>
+  <div class="dbtn"><button class="sec" id="vno">Cancelar</button></div>`;
+  $('#vno').onclick=()=>d.close();
+  $('#f2').onchange=e=>{const f=e.target.files[0];d.close();importFile(f)};
+  if(!d.open)d.showModal()}
+$('#upd').onclick=async()=>{const d=$('#dmsg');
+  if(locked)return;
+  if(!KEY){const st=await get().catch(()=>'err');if(st==='err'||(st&&st.ct))return;chooseFile();return}
+  $('#dmsgc').innerHTML=`<h2>Actualizar lista</h2><p>Por seguridad, escribe tu PIN.</p>
+  <input id="vp" class="pinin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="PIN">
+  <p class="err" id="verr"></p><div class="dbtn"><button class="sec" id="vno">Cancelar</button><button class="pri" id="vok">Continuar</button></div>`;
+  $('#vno').onclick=()=>d.close();
+  const go=async()=>{const ok=await checkPin($('#vp').value);$('#vp').value='';
+    if(ok===true)chooseFile();else $('#verr').textContent=ok==='wait'?'Demasiados intentos. Espera 30 segundos.':'PIN incorrecto.'};
+  $('#vok').onclick=go;$('#vp').onkeydown=e=>{if(e.key==='Enter')go()};
+  d.showModal();setTimeout(()=>$('#vp').focus(),50)};
+
+/* ---------- importar ---------- */
+async function importFile(file){
+  if(!file)return;
+  if(locked){msg('App bloqueada','Primero escribe tu PIN.');return}
+  if(!KEY){const st=await get().catch(()=>'err');if(st==='err'||(st&&st.ct)){msg('App bloqueada','Hay una lista protegida. Ábrela con tu PIN antes de cargar otro archivo.');return}}toast('Leyendo archivo…');
+  try{const buf=await file.arrayBuffer(),u=new Uint8Array(buf.slice(0,4));let sheets;
+    if(u[0]===0x50&&u[1]===0x4b){if(!('DecompressionStream' in window))throw new Error('Tu navegador es muy antiguo para leer Excel. Actualiza Google Chrome o usa un archivo .csv.');sheets=await readXlsx(buf)}
+    else if(u[0]===0xd0&&u[1]===0xcf)throw new Error('Ese archivo es .xls (formato antiguo de Excel). Ábrelo en Excel o Google Sheets y guárdalo como .xlsx, o pide a RRHH el listado en .xlsx o .csv.');
+    else sheets=[{name:'CSV',rows:parseCSV(decode(buf))}];
+    sheets=sheets.filter(s=>s.rows.some(r=>r.some(v=>String(v).trim())));
+    if(!sheets.length)throw new Error('El archivo no tiene datos.');
+    let si=0,best=null;sheets.forEach((s,i)=>{const a=autoMap(s.rows);if(!best||a.score>best.score||(a.score===best.score&&s.rows.length>sheets[si].rows.length)){best=a;si=i}});
+    const P={file:file.name,date:Date.now(),sheets,si,hr:best.hr,map:best.map};
+    if(confident(P)){const b=build(P);if(b.recs.length){await applyNew(P,b.recs);return}}
+    openMap(P);
+  }catch(e){msg('No pude leer el archivo',e.message||'Intenta de nuevo con un .xlsx o .csv.')}}
+['#f1'].forEach(id=>$(id).addEventListener('change',e=>{importFile(e.target.files[0]);e.target.value=''}));
+
+$('#demo').onclick=()=>{
+  const N=['Ana Lucía Pérez Gómez','José Ángel Ramírez Ruiz','María José López Méndez','Luis Fernando Álvarez Cruz','Sofía Hernández Ochoa','Carlos Andrés Gúzman Paz','Mónica Estrada Juárez','Óscar René Díaz Monzón','Lucía Fernanda Muñoz Rivas','Héctor Iván Castillo Solís','Andrea Belén Núñez Ortiz','Julio César Pineda Ríos'];
+  const P=['Analista de Planillas','Supervisor de Operaciones','Asistente de RRHH','Contador General','Ejecutiva de Ventas','Técnico de Soporte','Coordinadora de Compras','Jefe de Bodega','Recepcionista','Auditor Interno','Diseñadora Gráfica','Gerente Regional'];
+  const rows=[['Código','Nombre completo','Documento','Puesto','Correo electrónico','Fecha de ingreso','Departamento']];
+  N.forEach((n,i)=>{const u=strip(n).split(' ');rows.push(['EMP-'+String(1040+i*7),n,String(2100000000101+i*130457291),P[i],u[0]+'.'+u[u.length-2]+'@ejemplo.com',String(43500+i*97),['Finanzas','Operaciones','RRHH','Ventas','TI','Logística'][i%6]])});
+  const sheets=[{name:'Ejemplo',rows}],a=autoMap(rows);
+  const X0={file:'Datos de ejemplo (inventados)',date:Date.now(),sheets,si:0,hr:a.hr,map:a.map};const b=build(X0);RAW=X0;DB=slim(X0.file,X0.date,b.recs);recs=b.recs;render();toast('Ejemplo cargado: prueba escribir “jose”')};
+
+/* ---------- guardado CIFRADO en el teléfono (AES-256 con clave derivada del PIN) ---------- */
+const te=new TextEncoder(),td=new TextDecoder();
+const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('colaboradores',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function put(v){const d=await idb();await new Promise((res,rej)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,'data');t.oncomplete=res;t.onerror=()=>rej(t.error)})}
+async function get(){const d=await idb();return new Promise((res,rej)=>{const q=d.transaction('kv').objectStore('kv').get('data');q.onsuccess=()=>res(q.result||null);q.onerror=()=>rej(q.error)})}
+async function wipe(){try{const d=await idb();d.transaction('kv','readwrite').objectStore('kv').delete('data')}catch(e){}try{localStorage.removeItem('colab')}catch(e){}}
+async function deriveKey(pin,salt){const base=await crypto.subtle.importKey('raw',te.encode(pin),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function save(){try{const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},KEY,te.encode(JSON.stringify(DB))));await put({v:2,salt:SALT,iv,ct})}
+  catch(e){toast('Aviso: no se pudo guardar en el teléfono')}}
+function createPin(){return new Promise(res=>{const d=$('#dmsg');
+  $('#dmsgc').innerHTML=`<h2>Crea tu PIN</h2><p>La lista se guardará cifrada en este teléfono. Te pediré el PIN cada vez que abras la app.</p>
+  <label>PIN (4 a 8 números)<input id="p1" class="pinin" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></label>
+  <label>Repite el PIN<input id="p2" class="pinin" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></label>
+  <p class="err" id="perr"></p><div class="dbtn"><button class="pri" id="pok">Guardar PIN</button></div>`;
+  d.oncancel=e=>e.preventDefault();
+  $('#pok').onclick=async()=>{const a=$('#p1').value,b=$('#p2').value;
+    if(!/^\d{4,8}$/.test(a)){$('#perr').textContent='Usa de 4 a 8 números.';return}
+    if(a!==b){$('#perr').textContent='Los PIN no coinciden.';return}
+    SALT=crypto.getRandomValues(new Uint8Array(16));KEY=await deriveKey(a,SALT);d.oncancel=null;d.close();res()};
+  d.showModal();setTimeout(()=>$('#p1').focus(),50)})}
+async function commit(){if(!KEY)await createPin();await save()}
+function lock(){if(!KEY)return;KEY=null;DB=null;RAW=null;recs=[];cur=[];$('#list').innerHTML='';$('#q').value='';
+  ['#dmap','#dmsg'].forEach(s=>{try{$(s).oncancel=null;$(s).close()}catch(e){}});locked=true;render()}
+let hiddenAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(KEY&&hiddenAt&&Date.now()-hiddenAt>60000)lock()});
+let fails=0,waitUntil=0;
+$('#lockf').addEventListener('submit',async e=>{e.preventDefault();
+  if(Date.now()<waitUntil){$('#pinerr').textContent=`Espera ${Math.ceil((waitUntil-Date.now())/1000)} segundos.`;return}
+  const st=await get().catch(()=>null);if(!st||!st.ct){locked=false;render();return}
+  try{const k=await deriveKey($('#pin').value,st.salt);const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:st.iv},k,st.ct);
+    DB=JSON.parse(td.decode(pt));KEY=k;SALT=st.salt;fails=0;locked=false;let up=false;if(!DB.people){DB=slim(DB.file,DB.date,build(DB).recs);up=true}recs=fromSlim(DB);if(up)save();
+    $('#pin').value='';$('#pinerr').textContent='';$('#q').value='';shown=60;render()}
+  catch(err){fails++;$('#pin').value='';
+    if(fails>=5){waitUntil=Date.now()+30000;fails=0;$('#pinerr').textContent='Demasiados intentos. Espera 30 segundos.'}
+    else $('#pinerr').textContent='PIN incorrecto.'}});
+$('#forgot').onclick=()=>{const d=$('#dmsg');
+  $('#dmsgc').innerHTML=`<h2>¿Olvidaste tu PIN?</h2><p>Por seguridad el PIN no se puede recuperar. La única opción es <b>borrar por completo</b> la lista de este teléfono; nadie podrá ver los datos guardados. Después tendrás que importar el archivo otra vez y crear un PIN nuevo.</p>
+  <label>Para confirmar, escribe BORRAR<input id="fb" class="pinin" style="letter-spacing:.1em;font-size:20px" autocomplete="off" autocapitalize="characters"></label>
+  <p class="err" id="ferr"></p><div class="dbtn"><button class="sec" id="fno">Cancelar</button><button class="pri" id="fok">Borrar todo</button></div>`;
+  $('#fno').onclick=()=>d.close();
+  $('#fok').onclick=async()=>{if($('#fb').value.trim().toUpperCase()!=='BORRAR'){$('#ferr').textContent='Escribe BORRAR para confirmar.';return}
+    await wipe();try{localStorage.removeItem('colab-prefs2')}catch(e){}KEY=null;SALT=null;DB=null;RAW=null;recs=[];locked=false;d.close();render();toast('Lista borrada')};
+  d.showModal()};
+
+
+get().then(async st=>{
+  if(st&&st.ct){locked=true;render();setTimeout(()=>$('#pin').focus(),100)}
+  else if(st&&st.sheets){DB=slim(st.file,st.date,build(st).recs);recs=fromSlim(DB);render();await commit()}
+  else render();
+}).catch(()=>{$('#loading').innerHTML='<h2>No se pudo abrir</h2><p class="priv">Cierra la app por completo y vuelve a abrirla.</p>'});
+try{localStorage.removeItem('colab')}catch(e){}
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){try{
+  const had=!!navigator.serviceWorker.controller;let rl=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||rl)return;rl=true;
+    if(locked||!DB)location.reload();else toast('Nueva versión lista: cierra y abre la app')});
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{})});
+}catch(e){}}
+}
+</script>
+</body>
+</html>
