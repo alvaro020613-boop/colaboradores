@@ -104,6 +104,8 @@ dialog::backdrop{background:rgba(11,23,38,.6)}
 .ver{text-align:center;font-size:12px;color:var(--mute);margin:28px 0 0;opacity:.8}
 .qa{margin-top:12px;background:var(--bg);border-radius:12px;padding:10px 12px;font-size:14px}
 .qa p{margin:6px 0;color:var(--ink)}.qa .warn{color:#d43d2a;font-weight:600}.qa .okk{color:#1f8a4c;font-weight:600}
+.banner{background:#fff1e6;color:#7a3a10;border:1px solid #ffc89e;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px}
+.raw li{padding:6px 0;border-bottom:1px solid var(--line);list-style:none}.raw{padding-left:0}.raw li.used{background:var(--chip);border-radius:8px;padding:6px 8px}
 .linkb{border:0;background:none;color:var(--mute);text-decoration:underline;min-height:44px}
 #toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,30px);opacity:0;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:999px;font-weight:600;font-size:15px;pointer-events:none;transition:.2s;z-index:50;max-width:90vw;text-align:center}
 #toast.on{opacity:1;transform:translate(-50%,0)}
@@ -166,7 +168,7 @@ dialog::backdrop{background:rgba(11,23,38,.6)}
   <section id="app" hidden>
     <div id="list"></div>
   </section>
-  <p class="ver">Versión 8</p>
+  <p class="ver">Versión 9</p>
 </div></main>
 
 <dialog id="dmap"><div class="dc" id="dmapc"></div></dialog>
@@ -328,7 +330,8 @@ function autoMap(rows){let best=0,bs=-1;
 /* ---------- registros ---------- */
 const mk=(n,f)=>({n:n||'(sin nombre)',f,nn:norm(n),hay:norm([n,f.dpi,f.puesto,f.correo,f.codigo].join(' ')),dig:f.dpi.replace(/\D/g,'')+'|'+f.codigo.replace(/\D/g,'')});
 /* Solo se guardan 5 datos por persona; el resto del Excel se descarta. */
-const slim=(file,date,rs)=>({v:3,file,date,people:rs.map(r=>[r.n,r.f.dpi,r.f.puesto,r.f.correo,r.f.codigo])});
+const ENGINE=9;
+const slim=(file,date,rs)=>({v:3,ev:ENGINE,file,date,people:rs.map(r=>[r.n,r.f.dpi,r.f.puesto,r.f.correo,r.f.codigo])});
 const fromSlim=D=>D.people.map(([n,dpi,puesto,correo,codigo])=>mk(n,{dpi,puesto,correo,codigo})).sort((a,b)=>a.nn.localeCompare(b.nn));
 let RAW=null;
 const isEmail=x=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x);
@@ -352,16 +355,17 @@ function build(P){
     if(m.puesto>=0&&h&&h===hn(m.puesto))alt.puesto.push(i);
     if(m.codigo>=0&&h&&h===hn(m.codigo))alt.codigo.push(i);
     if(m.correo>=0&&dom&&((h&&h===hn(m.correo))||st[i].em>.2))alt.correo.push(i)}
-  const val=(r,k)=>{const v=g(r,m[k]);if(v)return v;
+  let src={};
+  const val=(r,k)=>{const v=g(r,m[k]);if(v){src[k]=m[k];return v}
     for(const i of alt[k]){const x=g(r,i);if(!x)continue;
-      if(k==='dpi'&&!isDoc(x))continue;if(k==='correo'&&!x.toLowerCase().endsWith('@'+dom))continue;return x}
-    return ''};
+      if(k==='dpi'&&!isDoc(x))continue;if(k==='correo'&&!x.toLowerCase().endsWith('@'+dom))continue;src[k]=i;return x}
+    src[k]=m[k];return ''};
   const hdrName=m.nombre.map(hn).join(' ');
   const rep={omit:[],dup:[],conf:[],raro:[],hdr:0,fNoV:sh.fNoV||0},byKey=new Map(),out=[];
   for(let ri=P.hr+1;ri<rows.length;ri++){const r=rows[ri]||[];if(!r.some(v=>String(v).trim()))continue;
     const nm=m.nombre.filter(i=>i>=0).map(i=>g(r,i)).filter(Boolean).join(' ').replace(/\s+/g,' ');
     if(nm&&hnorm(nm)===hdrName){rep.hdr++;continue}
-    const f={dpi:val(r,'dpi'),puesto:val(r,'puesto'),correo:val(r,'correo'),codigo:val(r,'codigo')};
+    src={};const f={dpi:val(r,'dpi'),puesto:val(r,'puesto'),correo:val(r,'correo'),codigo:val(r,'codigo')};
     const resumen=r.filter(v=>String(v).trim()).slice(0,4).join(' · ').slice(0,80);
     if(nm&&NOTPERSON.test(hnorm(nm))){rep.omit.push([ri+1,resumen,'no es un colaborador']);continue}
     const ok=isDoc(f.dpi)||isEmail(f.correo)||(f.codigo&&nameOk(nm));
@@ -370,11 +374,11 @@ function build(P){
     const key=isDoc(f.dpi)?'d'+f.dpi.replace(/\D/g,''):isEmail(f.correo)?'e'+f.correo.toLowerCase():'c'+norm(f.codigo)+'|'+norm(nm);
     const prev=byKey.get(key);
     if(prev){let diff=false;
-      if(!prev.n0&&nm)prev.n0=nm;
-      for(const k of ['dpi','puesto','correo','codigo']){if(!prev.f[k])prev.f[k]=f[k];else if(f[k]&&norm(f[k])!==norm(prev.f[k]))diff=true}
+      prev.ris.push(ri);if(!prev.n0&&nm)prev.n0=nm;
+      for(const k of ['dpi','puesto','correo','codigo']){if(!prev.f[k]){prev.f[k]=f[k];if(f[k])prev.src[k]=src[k]}else if(f[k]&&norm(f[k])!==norm(prev.f[k]))diff=true}
       (diff?rep.conf:rep.dup).push(prev.n0||nm);continue}
-    const o={n0:nm,f};byKey.set(key,o);out.push(o)}
-  const recs=out.map(o=>mk(o.n0,o.f)).sort((a,b)=>a.nn.localeCompare(b.nn));
+    const o={n0:nm,f,ris:[ri],src};byKey.set(key,o);out.push(o)}
+  const recs=out.map(o=>Object.assign(mk(o.n0,o.f),{ris:o.ris,src:o.src,ncols:m.nombre})).sort((a,b)=>a.nn.localeCompare(b.nn));
   rep.falta={};['puesto','dpi','correo','codigo'].forEach(k=>rep.falta[k]=recs.filter(r=>!r.f[k]).map(r=>r.n));
   return {recs,H,rep}}
 const dpiDigits=v=>{const d=v.replace(/\D/g,'');return d.length===13?d:v};
@@ -394,7 +398,15 @@ const ROWS=['puesto','dpi','correo','codigo'];
 const card=(r,toks,i)=>`<article class="card" data-i="${i}">
 <button class="nm" data-act="c" data-k="nombre"><span>${hl(r.n,toks)}</span>${ICO}</button>
 <div class="fl">${ROWS.map(k=>r.f[k]?`<button class="fr" data-act="c" data-k="${k}"><small>${LBL[k]}</small><span>${esc(show(k,r.f[k]))}</span>${ICO}</button>`:`<div class="fr off"><small>${LBL[k]}</small><span>sin dato</span></div>`).join('')}</div>
-<div class="acts"><button class="all" data-act="all">Copiar todo</button></div></article>`;
+<div class="acts"><button class="all" data-act="all">Copiar todo</button>${RAW&&r.ris?'<button class="ghost" data-act="raw">Ver fila del Excel</button>':''}</div></article>`;
+const colL=i=>{let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
+function showRaw(r){if(!RAW||!r.ris)return;const rows=RAW.sheets[RAW.si].rows,HR=rows[RAW.hr]||[];
+  const use={};r.ncols.forEach(i=>use[i]=(use[i]?use[i]+' + ':'')+'Nombre');['puesto','dpi','correo','codigo'].forEach(k=>{const i=r.src[k];if(i>=0)use[i]=(use[i]?use[i]+' + ':'')+LBL[k]});
+  const html=r.ris.map(ri=>{const row=rows[ri]||[],n=Math.max(HR.length,row.length);let li='';
+    for(let i=0;i<n;i++){const h=String(HR[i]??'').trim()||'(sin título)',v=String(row[i]??'').trim();
+      li+=`<li class="${use[i]?'used':''}"><small>Columna ${colL(i)} · ${esc(h)}${use[i]?` <b>→ ${use[i]}</b>`:''}</small><br>${v?esc(v):'<i>(vacía)</i>'}</li>`}
+    return `<p><b>Fila ${ri+1} del archivo</b></p><ul class="dl raw">${li}</ul>`}).join('');
+  msg(r.n,'Así viene esta persona en el Excel. Las columnas marcadas con → son las que usa la app.',html)}
 function render(){
   const has=!!DB;$('#loading').hidden=true;$('#lock').hidden=!locked;$('#empty').hidden=has||locked;$('#app').hidden=!has;$('#stick').hidden=!has;$('#upd').hidden=!has;
   if(!has){$('#stat').textContent=locked?'Lista protegida con PIN':'Consulta rápida del listado de Recursos Humanos';return}
@@ -407,7 +419,8 @@ function render(){
       const w=' '+r.nn;r.rk=r.nn.startsWith(nq)?0:toks.every(t=>w.includes(' '+t))?1:toks.every(t=>r.nn.includes(t))?2:3;res.push(r)}
     res.sort((a,b)=>a.rk-b.rk||a.nn.localeCompare(b.nn))}
   cur=res;$('#count').textContent=toks.length?`${res.length} de ${recs.length}`:`${recs.length} en total`;
-  $('#list').innerHTML=res.length?res.slice(0,shown).map((r,i)=>card(r,toks,i)).join('')+(res.length>shown?`<button class="more" data-act="more">Mostrar más (${res.length-shown} restantes)</button>`:''):`<p class="none">No hay coincidencias para “${esc(q)}”.</p>`;
+  const old=DB.ev!==ENGINE?`<div class="banner">Esta lista se cargó con una versión anterior de la app. Toca <b>Actualizar lista</b> y vuelve a cargar el Excel para aplicar las correcciones.</div>`:'';
+  $('#list').innerHTML=old+(res.length?res.slice(0,shown).map((r,i)=>card(r,toks,i)).join('')+(res.length>shown?`<button class="more" data-act="more">Mostrar más (${res.length-shown} restantes)</button>`:''):`<p class="none">No hay coincidencias para “${esc(q)}”.</p>`);
 }
 let raf=0;$('#q').addEventListener('input',()=>{shown=60;cancelAnimationFrame(raf);raf=requestAnimationFrame(render)});
 $('#clr').addEventListener('click',()=>{$('#q').value='';shown=60;render();$('#q').focus()});
@@ -424,6 +437,7 @@ $('#list').addEventListener('click',e=>{const b=e.target.closest('[data-act]');i
   const r=cur[+b.closest('.card').dataset.i];if(!r)return;const a=b.dataset.act;
   if(a==='c'){const k=b.dataset.k;copy(k==='nombre'?r.n:copyVal(k,r.f[k]),LBL[k])}
   else if(a==='all')copy(allText(r),'Datos');
+  else if(a==='raw')showRaw(r);
 });
 
 /* ---------- mensajes ---------- */
@@ -485,7 +499,7 @@ function quality(rep){if(!rep)return '';
   h+=L('Repetidos unidos en uno solo',rep.dup,n=>`<li>${esc(n)}</li>`);
   h+=L('Repetidos con datos distintos (se dejó el primero)',rep.conf,n=>`<li>${esc(n)}</li>`);
   if(rep.hdr)h+=`<p><small>Se ignoró ${rep.hdr===1?'1 fila':rep.hdr+' filas'} de encabezado repetido.</small></p>`;
-  if(faltan.length)h+=`<p><small>Si en el Excel esas personas sí tienen el dato, toca “Revisar columnas”.</small></p>`;
+  if(faltan.length||rep.raro.length)h+=`<p><small>Para ver de qué columnas salió cada dato, busca a la persona y toca <b>Ver fila del Excel</b> (disponible hasta que cierres la app).</small></p>`;
   return h+'</div>'}
 async function afterImport(title,text,extra){
   extra=quality(RAW?build(RAW).rep:null)+extra;
