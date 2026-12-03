@@ -54,6 +54,11 @@ mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
 .btn,.all,.ghost,.more,.pri,.sec{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:12px;border:0;padding:0 16px;font-weight:600;font-size:15px}
 .all,.pri{background:var(--or);color:#1b0d02;flex:1}
 .ghost,.sec{background:var(--chip);flex:1}
+.jf{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
+.jf small{display:block;font-size:12px;color:var(--mute);font-weight:600;margin-bottom:6px}
+.jf div{display:flex;gap:6px}
+.jf button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;border:0;border-radius:12px;background:#e8efff;color:#14306b;font-weight:600;font-size:13px}
+.jf button span{font-size:20px;line-height:1}
 .more{width:100%;background:var(--chip);margin-top:4px}
 .none{text-align:center;color:var(--mute);padding:30px 10px}
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
@@ -168,7 +173,7 @@ dialog::backdrop{background:rgba(11,23,38,.6)}
   <section id="app" hidden>
     <div id="list"></div>
   </section>
-  <p class="ver">Versión 10</p>
+  <p class="ver">Versión 11</p>
 </div></main>
 
 <dialog id="dmap"><div class="dc" id="dmapc"></div></dialog>
@@ -398,7 +403,8 @@ const ROWS=['puesto','dpi','correo','codigo'];
 const card=(r,toks,i)=>`<article class="card" data-i="${i}">
 <button class="nm" data-act="c" data-k="nombre"><span>${hl(r.n,toks)}</span>${ICO}</button>
 <div class="fl">${ROWS.map(k=>r.f[k]?`<button class="fr" data-act="c" data-k="${k}"><small>${LBL[k]}</small><span>${esc(show(k,r.f[k]))}</span>${ICO}</button>`:`<div class="fr off"><small>${LBL[k]}</small><span>sin dato</span></div>`).join('')}</div>
-<div class="acts"><button class="all" data-act="all">Copiar todo</button>${RAW&&r.ris?'<button class="ghost" data-act="raw">Ver fila del Excel</button>':''}</div></article>`;
+<div class="acts"><button class="all" data-act="all">Copiar todo</button>${RAW&&r.ris?'<button class="ghost" data-act="raw">Ver fila del Excel</button>':''}</div>
+<div class="jf"><small>Informe de servicio técnico</small><div>${Object.entries(JF_CASOS).map(([k,c])=>`<button data-act="jf" data-c="${k}"><span>${c.ico}</span>${c.t}</button>`).join('')}</div></div></article>`;
 const colL=i=>{let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
 function showRaw(r){if(!RAW||!r.ris)return;const rows=RAW.sheets[RAW.si].rows,HR=rows[RAW.hr]||[];
   const use={};r.ncols.forEach(i=>use[i]=(use[i]?use[i]+' + ':'')+'Nombre');['puesto','dpi','correo','codigo'].forEach(k=>{const i=r.src[k];if(i>=0)use[i]=(use[i]?use[i]+' + ':'')+LBL[k]});
@@ -425,6 +431,41 @@ function render(){
 let raf=0;$('#q').addEventListener('input',()=>{shown=60;cancelAnimationFrame(raf);raf=requestAnimationFrame(render)});
 $('#clr').addEventListener('click',()=>{$('#q').value='';shown=60;render();$('#q').focus()});
 
+
+/* ---------- Jotform: Informe de Servicio Técnico ----------
+   Abre el formulario con los datos ya escritos (prellenado por enlace).
+   Para cambiar textos o casillas, editar JF_CASOS. Los valores deben ser
+   idénticos a las opciones del formulario. */
+const JF_URL='https://form.jotform.com/240294681505053';
+const JF_FIJOS={tipoDe84:'Mantenimiento Preventivo',areaDe109:'ALVARO WOLBELI BRITO'};
+const JF_PC={
+  fallaDetectada:['Falla de Hardware','Falla de Software','Falla de Energía','Falla de Temperatura','Falla de Almacenamiento'],
+  observacionesFallas:'SE REALIZA MANTENIMIENTO PREVENTIVO ANUAL, MANTENIMIENTO DE HARDWARE Y SOFTWARE A LA COMPUTADORA.',
+  escribaUna89:['Limpieza Interna (Retirar el polvo)','Limpieza de Case','Pasta Térmica','Pruebas de Funcionamiento'],
+  software94:['Eliminación Archivos temporales','Pruebas de Funcionamiento'],
+  informe:'SE REALIZÓ MANTENIMIENTO DE HARDWARE, DONDE SE CAMBIÓ PASTA TÉRMICA. TAMBIÉN SE ACTUALIZÓ EL SOFTWARE Y SE REALIZÓ LIMPIEZA DE LAS PARTES EXTERNAS E INTERNAS.',
+  recomendaciones:'CONSULTAR CUALQUIER FALLA AL ÁREA DE INFORMÁTICA.\nHACER USO CORRECTO DEL EQUIPO.'};
+const JF_CASOS={
+  esc:{t:'Escritorio',ico:'🖥️',d:{...JF_PC,descripcion:'COMPUTADORA DE ESCRITORIO'}},
+  por:{t:'Portátil',ico:'💻',d:{...JF_PC,descripcion:'COMPUTADORA PORTÁTIL'}},
+  imp:{t:'Multifuncional',ico:'🖨️',d:{
+    descripcion:'IMPRESORA MULTIFUNCIONAL',marca:'EPSON',
+    fallaDetectada:['Falla de Hardware','Falla de Software'],
+    observacionesFallas:'SE LE REALIZÓ EL MANTENIMIENTO PREVENTIVO, MANTENIMIENTO DE HARDWARE Y SOFTWARE A LA IMPRESORA.',
+    actividadesRealizadas90:['Limpieza de Polvo','Cambio caja de Mantenimiento','Cambio Cinta y Tintas'],
+    informe:'SE LE REALIZÓ MANTENIMIENTO PREVENTIVO DE HARDWARE Y SOFTWARE A LA IMPRESORA EPSON. SE LE HIZO RESET Y CAMBIO DE CAJA DE MANTENIMIENTO, TAMBIÉN SE LE RELLENARON LOS CARTUCHOS DE TINTA Y SE LE HIZO LIMPIEZA DE LAS PARTES INTERNAS Y EXTERNAS.',
+    recomendaciones:'USO CORRECTO DE LA IMPRESORA.\nREPORTAR CUALQUIER FALLA AL ÁREA DE INFORMÁTICA.\nREVISIÓN CONSTANTE DE LOS NIVELES DE TINTA.'}}};
+const JF_PUESTOS=['APROBADOR DE CRÉDITOS','ASESOR ADMINISTRATIVO DE SEGUROS','ASESOR DE CRÉDITOS','ASESOR DE CRÉDITOS AGRÍCOLAS','ASISTENTE DE GERENCIA GENERAL','ASISTENTE DE TALENTO HUMANO','AUDITOR INTERNO','AUXILIAR DE AUDITORÍA','AUXILIAR DE CAPACITACIÓN Y DESARROLLO','AUXILIAR DE CONTABILIDAD','AUXILIAR DE CUMPLIMIENTO','AUXILIAR DE INFORMÁTICA','AUXILIAR DE RECLUTAMIENTO Y SELECCIÓN','AUXILIAR DE TESORERÍA','CAJERO GENERAL','COBRADOR','CONSERJE AGENCIA','CONSERJE CORPORATIVO','CONTADOR GENERAL','COORDINADOR DE VALUADORES','DISEÑADOR GRÁFICO','EDUCADOR COOPERATIVISTA','EDUCADOR FINANCIERO','ENCARGADO DE MEDIOS DIGITALES','ENCARGADO DE TARJETAS DE CRÉDITO Y DÉBITO','GERENTE DE NEGOCIOS','GERENTE GENERAL','JEFE DE AGENCIA','JEFE DE CAPACITACIÓN Y DESARROLLO','JEFE DE COMPRAS Y CONTRATACIONES','JEFE DE CRÉDITOS Y COBROS','JEFE DE IT','JEFE DE MERCADEO','JEFE DE RECLUTAMIENTO Y SELECCIÓN','JEFE DE TALENTO HUMANO','JEFE DE TESORERÍA','OFICIAL DE CUMPLIMIENTO','OFICIAL DE CUMPLIMIENTO SUPLENTE','PROMOTOR AGENTES MICOOPE','PROMOTOR DE MERCADEO','RECEPCIONISTA TELEFÓNICA','RECEPTOR-PAGADOR','SECRETARIA DE ARCHIVO','SECRETARIA DE CRÉDITOS','SECRETARIA DE CUENTAS NUEVAS','VALUADOR'];
+const jfPuesto=p=>{const n=hnorm(p);return n?JF_PUESTOS.find(o=>hnorm(o)===n)||'':''};
+function jfUrl(r,caso){
+  const d={nombreCompleto:r.n,email:r.f.correo||'',puesto:jfPuesto(r.f.puesto),...JF_FIJOS,...JF_CASOS[caso].d};
+  const q=Object.entries(d).filter(([,v])=>v&&v.length).map(([k,v])=>k+'='+(Array.isArray(v)?v.map(encodeURIComponent).join(','):encodeURIComponent(v)));
+  return JF_URL+'?'+q.join('&')}
+function jfOpen(r,caso){
+  if(!navigator.onLine){msg('Sin internet','Para abrir el formulario de Jotform necesitas conexión. La búsqueda sigue funcionando sin internet.');return}
+  const u=jfUrl(r,caso);const w=window.open(u,'_blank','noopener');if(!w)location.href=u;
+  toast('Abriendo formulario: '+JF_CASOS[caso].t)}
+
 /* ---------- copiar ---------- */
 let tt=0;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1600)}
 async function copy(text,label){let ok=false;
@@ -438,6 +479,7 @@ $('#list').addEventListener('click',e=>{const b=e.target.closest('[data-act]');i
   if(a==='c'){const k=b.dataset.k;copy(k==='nombre'?r.n:copyVal(k,r.f[k]),LBL[k])}
   else if(a==='all')copy(allText(r),'Datos');
   else if(a==='raw')showRaw(r);
+  else if(a==='jf')jfOpen(r,b.dataset.c);
 });
 
 /* ---------- mensajes ---------- */
